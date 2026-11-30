@@ -1788,7 +1788,7 @@ export default function RegistrationPage() {
         amount: orderData.amount, // in paise
         currency: orderData.currency || 'INR',
         name: 'FORENSITHON 2k26',
-        description: activityNameDesc,
+        description: `${process.env.EVENT_TYPE}-${activityNameDesc}`,
         image: `${import.meta.env.BASE_URL}aditya-university-logo.jpg`,
         order_id: orderData.orderId,
         notes: orderData.notes || undefined,
