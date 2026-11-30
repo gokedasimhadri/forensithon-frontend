@@ -316,7 +316,7 @@ const createInitialMembers = (leadStudent = undefined) => {
     : (leadRawBranch || 'Mechanical Engineering');
   const leadTier = determineTierFromBranch(leadBranch);
   const leadYear = leader?.year || (leadRoll ? resolveStudentYear(leader, leadRoll) : '4th Year');
-  const leadGender = resolveStudentGender(leader);
+  const leadGender = resolveStudentGender(leader) || 'Male';
   const leadName = leader ? String(leader.name || leader.studentname || leader.studentName || '').trim() : '';
   const leadEmail = leader
     ? String(leader.email || (leadRoll ? `${leadRoll.toLowerCase()}@aditya.ac.in` : '')).trim().toLowerCase()
@@ -555,7 +555,7 @@ export default function RegistrationPage() {
     const leadBranch = resolveStudentBranch(activeLead, leadRoll) || leadRawBranch || 'Mechanical Engineering';
     const leadTier = determineTierFromBranch(leadBranch);
     const leadYear = activeLead.year || savedLead?.year || resolveStudentYear(activeLead, leadRoll) || '4th Year';
-    const leadGender = activeLead.gender || savedLead?.gender || resolveStudentGender(activeLead);
+    const leadGender = activeLead.gender || savedLead?.gender || resolveStudentGender(activeLead) || 'Male';
 
     const base = createInitialMembers(activeLead);
     base[0] = {
@@ -1294,7 +1294,7 @@ export default function RegistrationPage() {
         mobile: mobileVal,
         department: registerForm.branch,
         year: registerForm.year,
-        gender: registerForm.gender || 'Other',
+        gender: registerForm.gender || 'Male',
         college: 'Aditya University',
         password: passwordVal
       });
