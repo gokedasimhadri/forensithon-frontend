@@ -98,22 +98,29 @@ export const getTierTitle = (tier) => {
 };
 
 export const resolveStudentBranch = (student, roll = '') => {
-  const rawBranch = (
-    student?.branch ||
-    student?.department ||
-    student?.branchname ||
-    student?.departmentname ||
-    student?.course ||
-    student?.coursename ||
-    ''
-  ).trim();
+  const isRealBranch = (val) => {
+    const s = String(val || '').trim();
+    return Boolean(s && !['general', 'select', 'n/a', 'na'].includes(s.toLowerCase()));
+  };
+  const rawBranch = [
+    student?.branch,
+    student?.department,
+    student?.branchname,
+    student?.departmentname,
+    student?.course,
+    student?.coursename
+  ].map((v) => String(v || '').trim()).find(isRealBranch) || '';
 
   const b = rawBranch.toLowerCase();
+  const bNorm = b.replace(/[^a-z0-9]/g, '');
   const c = (student?.coursename || student?.course || '').toLowerCase();
   const r = (roll || student?.rollNo || student?.roll || '').toUpperCase();
 
   // 1. Forensic Science & CSDF
-  if (b.includes('csdf') || b.includes('digital forensic') || b.includes('cyber security and digital')) {
+  if (b.includes('csdf') || bNorm.includes('csdf') || b.includes('digital forensic') || b.includes('cyber security and digital')) {
+    if (c.includes('m.sc') || b.includes('m.sc') || bNorm.startsWith('msc')) {
+      return 'M.Sc Forensic Science';
+    }
     return 'B.Tech CSDF (Computer Science & Digital Forensics)';
   }
   if (c.includes('m.sc') || b.includes('m.sc') || (b.includes('forensic') && (b.includes('pg') || b.includes('master')))) {
@@ -310,7 +317,13 @@ export const resolveStudentGender = (student) => {
 const createInitialMembers = (leadStudent = undefined) => {
   const leader = leadStudent !== undefined ? leadStudent : getStoredTeamLeader();
   const leadRoll = leader ? String(leader.roll || leader.rollNo || '').trim().toUpperCase() : '';
-  const leadRawBranch = leader?.branch || leader?.department || '';
+  const isRealBr = (val) => {
+    const s = String(val || '').trim();
+    return Boolean(s && !['general', 'select', 'n/a', 'na'].includes(s.toLowerCase()));
+  };
+  const leadRawBranch = isRealBr(leader?.branch)
+    ? String(leader.branch).trim()
+    : (isRealBr(leader?.department) ? String(leader.department).trim() : '');
   const leadBranch = leadRoll
     ? (resolveStudentBranch(leader, leadRoll) || leadRawBranch || 'Mechanical Engineering')
     : (leadRawBranch || 'Mechanical Engineering');
@@ -551,7 +564,14 @@ export default function RegistrationPage() {
       ''
     ).trim();
 
-    const leadRawBranch = activeLead.branch || activeLead.department || savedLead?.branch || savedLead?.department || '';
+    const isRealBr = (val) => {
+      const s = String(val || '').trim();
+      return Boolean(s && !['general', 'select', 'n/a', 'na'].includes(s.toLowerCase()));
+    };
+    const leadRawBranch =
+      [activeLead.branch, activeLead.department, savedLead?.branch, savedLead?.department]
+        .map((v) => String(v || '').trim())
+        .find(isRealBr) || '';
     const leadBranch = resolveStudentBranch(activeLead, leadRoll) || leadRawBranch || 'Mechanical Engineering';
     const leadTier = determineTierFromBranch(leadBranch);
     const leadYear = activeLead.year || savedLead?.year || resolveStudentYear(activeLead, leadRoll) || '4th Year';
@@ -891,7 +911,13 @@ export default function RegistrationPage() {
         // If Member 01 already has a roll number, never overwrite it!
         if (currentM0Roll) return prev;
 
-        const leadRawBranch = leader.branch || leader.department || '';
+        const isRealBr = (val) => {
+          const s = String(val || '').trim();
+          return Boolean(s && !['general', 'select', 'n/a', 'na'].includes(s.toLowerCase()));
+        };
+        const leadRawBranch = isRealBr(leader.branch)
+          ? String(leader.branch).trim()
+          : (isRealBr(leader.department) ? String(leader.department).trim() : '');
         const leadBranch = resolveStudentBranch(leader, leaderRoll) || leadRawBranch || 'Mechanical Engineering';
         const leadTier = determineTierFromBranch(leadBranch);
         const leadYear = leader.year || resolveStudentYear(leader, leaderRoll) || '4th Year';
@@ -935,14 +961,35 @@ export default function RegistrationPage() {
           return;
         }
         const rollToFetch = String(verifiedStudent.roll || loggedInRoll).trim().toUpperCase();
-        const state = await fetchTeamLeaderState(rollToFetch).catch(() => null);
+        const [state, apiDetails] = await Promise.all([
+          fetchTeamLeaderState(rollToFetch).catch(() => null),
+          (!verifiedStudent.department || String(verifiedStudent.department).trim().toLowerCase() === 'general')
+            ? fetchStudentDetailsFromApi(rollToFetch).catch(() => null)
+            : Promise.resolve(null)
+        ]);
         if (!active) return;
 
-        setLoggedInLeader(state?.account || verifiedStudent);
+        let baseAccount = state?.account || verifiedStudent;
+        if (
+          apiDetails &&
+          apiDetails.branch &&
+          String(apiDetails.branch).trim().toLowerCase() !== 'general' &&
+          (!baseAccount.department || String(baseAccount.department).trim().toLowerCase() === 'general')
+        ) {
+          baseAccount = {
+            ...baseAccount,
+            branch: apiDetails.branch,
+            department: apiDetails.branch,
+            coursename: apiDetails.coursename || baseAccount.coursename,
+            semestername: apiDetails.semestername || baseAccount.semestername
+          };
+        }
+
+        setLoggedInLeader(baseAccount);
         if (state) {
-          applyServerState(state.account || verifiedStudent, state, Boolean(initialChallengeId), initialChallengeId || '');
+          applyServerState(baseAccount, state, Boolean(initialChallengeId), initialChallengeId || '');
         } else {
-          applyServerState(verifiedStudent, null, Boolean(initialChallengeId), initialChallengeId || '');
+          applyServerState(baseAccount, null, Boolean(initialChallengeId), initialChallengeId || '');
         }
       })
       .catch((err) => {
@@ -1207,8 +1254,8 @@ export default function RegistrationPage() {
         const rawEmail = (student.emailid || student.email || student.Email || student.EmailId || '').trim().toLowerCase();
         const defaultStudentEmail = cleanRoll ? `${cleanRoll.toLowerCase()}@aditya.ac.in` : '';
         const resolvedEmail = rawEmail || defaultStudentEmail;
-        const mappedYear = mapSemesterToYear(student.semestername || student.semester || student.year, student.joinedbatch, student.coursename);
-        const mappedBranch = mapStudentBranch('forensic', student.branch || student.department, student.coursename);
+        const mappedYear = resolveStudentYear(student, cleanRoll);
+        const mappedBranch = resolveStudentBranch(student, cleanRoll);
 
         lastAuthAutoFilledRollRef.current = cleanRoll;
         setRegisterForm((prev) => ({

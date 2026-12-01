@@ -44,22 +44,29 @@ const YEAR_OPTIONS = ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Postgradu
  * Smart mapping to auto-populate Branch from student API or roll number
  */
 function resolveStudentBranch(student, roll = '') {
-  const rawBranch = (
-    student?.branch ||
-    student?.department ||
-    student?.branchname ||
-    student?.departmentname ||
-    student?.coursename ||
-    student?.course ||
-    ''
-  ).trim();
+  const isRealBranch = (val) => {
+    const s = String(val || '').trim();
+    return Boolean(s && !['general', 'select', 'n/a', 'na'].includes(s.toLowerCase()));
+  };
+  const rawBranch = [
+    student?.branch,
+    student?.department,
+    student?.branchname,
+    student?.departmentname,
+    student?.coursename,
+    student?.course
+  ].map((v) => String(v || '').trim()).find(isRealBranch) || '';
 
   const b = rawBranch.toLowerCase();
+  const bNorm = b.replace(/[^a-z0-9]/g, '');
   const c = (student?.coursename || student?.course || '').toLowerCase();
   const r = (roll || student?.rollNo || student?.roll || '').toUpperCase();
 
   // 1. Forensic & CSDF
-  if (b.includes('csdf') || b.includes('digital forensic') || b.includes('cyber security and digital')) {
+  if (b.includes('csdf') || bNorm.includes('csdf') || b.includes('digital forensic') || b.includes('cyber security and digital')) {
+    if (c.includes('m.sc') || b.includes('m.sc') || bNorm.startsWith('msc')) {
+      return 'M.Sc Forensic Science';
+    }
     return 'B.Tech CSDF (Computer Science & Digital Forensics)';
   }
   if (c.includes('m.sc') || b.includes('m.sc') || (b.includes('forensic') && (b.includes('pg') || b.includes('master')))) {
