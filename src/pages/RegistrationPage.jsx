@@ -214,16 +214,16 @@ const resolveStudentYear = (student, roll = '') => {
   if (rawYear.includes('3rd') || rawYear.includes('3 year') || rawYear === '3' || rawYear === 'iii') return '3rd Year';
   if (rawYear.includes('4th') || rawYear.includes('4 year') || rawYear === '4' || rawYear === 'iv') return '4th Year';
 
-  if (sem.includes('vii') || sem.includes('viii') || sem.includes('4/4') || sem.includes('4th') || sem.includes('sem7') || sem.includes('sem8')) {
+  if (sem.includes('4/4') || sem.includes('4th') || sem.includes('sem7') || sem.includes('sem8') || /\b(vii|viii)\b/.test(sem)) {
     return '4th Year';
   }
-  if (sem.includes('v ') || sem.includes('vi ') || sem.includes('v sem') || sem.includes('vi sem') || sem.includes('3/4') || sem.includes('3rd') || sem.includes('sem5') || sem.includes('sem6')) {
+  if (sem.includes('3/4') || sem.includes('3rd') || sem.includes('sem5') || sem.includes('sem6') || /\b(v|vi)\b/.test(sem)) {
     return '3rd Year';
   }
-  if (sem.includes('iii') || sem.includes('iv') || sem.includes('2/4') || sem.includes('2nd') || sem.includes('sem3') || sem.includes('sem4')) {
+  if (sem.includes('2/4') || sem.includes('2nd') || sem.includes('sem3') || sem.includes('sem4') || /\b(iii|iv)\b/.test(sem)) {
     return '2nd Year';
   }
-  if (sem.includes('i sem') || sem.includes('ii sem') || sem.includes('1/4') || sem.includes('1st') || sem.includes('sem1') || sem.includes('sem2')) {
+  if (sem.includes('1/4') || sem.includes('1st') || sem.includes('sem1') || sem.includes('sem2') || /\b(i|ii)\b/.test(sem)) {
     return '1st Year';
   }
 
